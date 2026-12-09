@@ -553,30 +553,27 @@ async function loadGeoJsonGeometry(geojson){
   category.onchange = populateWorkTypes;
   populateWorkTypes();
 
-  function calculatePrice(count){
-   
-    let total;
+  function calculatePrice(count) {
 
- if(count <= 49){
-  total = count * 9.99;
- }
- else if(count <= 99){
-  total = count * 8.49;
- }
- else if(count <= 199){
-  total = count * 5.99;
- }
- else if(count <= 499){
-  total = count * 3.99;
- }
- else{
-  total = count * 2.99;
- }
+    if (count <= 49) {
+        return Math.max(250, count * 9.99);
+    }
 
- return Math.max(249, total);
+    if (count <= 99) {
+        return Math.max(250, count * 8.49);
+    }
 
+    if (count <= 199) {
+        return Math.max(250, count * 5.99);
+    }
+
+    if (count <= 499) {
+        return Math.max(250, count * 3.99);
+    }
+
+    return Math.max(250, count * 2.99);
 }
-
+  
   function getPriceBand(count){
     if(count <= 49) return "1-49";
     if(count <= 99) return "50-99";
