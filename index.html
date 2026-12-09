@@ -371,7 +371,7 @@ function initApp(){
 
   const H3_RESOLUTION = 9;
   const EDGE_CANDIDATE_BUFFER_METRES = 500;
-
+  const TILE_SIZE_METRES = 995;
   proj4.defs(
     "EPSG:27700",
     "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +datum=OSGB36 +units=m +no_defs"
@@ -711,6 +711,60 @@ if(file.name.toLowerCase().endsWith(".geojson") ||
     hexLabelLayers.push(label);
   }
 
+  function drawBNGTile(tile){
+
+ const coords =
+  tile.geometry.geometry.coordinates[0]
+   .map(c => [c[1], c[0]]);
+
+ const layer =
+  L.polygon(coords,{
+
+   pane:"hexPane",
+   color:"#456273",
+   weight:1,
+
+   fillColor:"#8eb4c7",
+   fillOpacity:0.25
+  }).addTo(map);
+
+ hexLayers.push(layer);
+
+ const center =
+  turf.centroid(
+   tile.geometry
+  );
+
+ const lat =
+  center.geometry.coordinates[1];
+
+ const lng =
+  center.geometry.coordinates[0];
+
+ const label =
+  L.marker([lat,lng],{
+
+   pane:"labelPane",
+
+   interactive:false,
+
+   icon:L.divIcon({
+
+    className:"hex-label",
+
+    html:String(tile.number)
+     .padStart(3,"0"),
+
+    iconSize:[28,18],
+
+    iconAnchor:[14,9]
+   })
+
+  }).addTo(map);
+
+ hexLabelLayers.push(label);
+}
+  
   function hexToTurfPolygon(hex){
     const boundary = h3.h3ToGeoBoundary(hex, false);
     const ring = boundary.map(p => [p[1], p[0]]);
@@ -753,10 +807,106 @@ if(file.name.toLowerCase().endsWith(".geojson") ||
 
     return candidates;
   }
+function generateBNGTiles(geo){
 
+ clearHexes();
+
+ const tiles = [];
+
+ const bbox = turf.bbox(geo);
+
+ const swBNG = proj4(
+  "EPSG:4326",
+  "EPSG:27700",
+  [bbox[0], bbox[1]]
+ );
+
+ const neBNG = proj4(
+  "EPSG:4326",
+  "EPSG:27700",
+  [bbox[2], bbox[3]]
+ );
+
+ const minX =
+  Math.floor(swBNG[0] / TILE_SIZE_METRES)
+  * TILE_SIZE_METRES;
+
+ const minY =
+  Math.floor(swBNG[1] / TILE_SIZE_METRES)
+  * TILE_SIZE_METRES;
+
+ const maxX = neBNG[0];
+ const maxY = neBNG[1];
+
+ let tileNumber = 1;
+
+ for(
+  let x = minX;
+  x <= maxX;
+  x += TILE_SIZE_METRES
+ ){
+
+  for(
+   let y = minY;
+   y <= maxY;
+   y += TILE_SIZE_METRES
+  ){
+
+   const cornersBNG = [
+    [x,y],
+    [x+TILE_SIZE_METRES,y],
+    [x+TILE_SIZE_METRES,y+TILE_SIZE_METRES],
+    [x,y+TILE_SIZE_METRES],
+    [x,y]
+   ];
+
+   const cornersLL =
+    cornersBNG.map(c =>
+      proj4(
+       "EPSG:27700",
+       "EPSG:4326",
+       c
+      )
+    );
+
+   const tileGeo =
+    turf.polygon([[
+      cornersLL[0],
+      cornersLL[1],
+      cornersLL[2],
+      cornersLL[3],
+      cornersLL[4]
+    ]]);
+
+   if(
+    turf.booleanIntersects(
+      tileGeo,
+      geo
+    )
+   ){
+
+    tiles.push({
+      number: tileNumber,
+      geometry: tileGeo
+    });
+
+    tileNumber++;
+   }
+  }
+ }
+
+ return tiles;
+}
+  
   function selectIntersectingHexes(geo){
     clearHexes();
+const bngTiles =
+ generateBNGTiles(geo);
 
+console.log(
+ "BNG Tiles",
+ bngTiles.length
+);
     const candidates = getCandidateHexes(geo);
     const intersectingHexes = [];
 
@@ -777,7 +927,7 @@ if(file.name.toLowerCase().endsWith(".geojson") ||
 
     updateUI();
   }
-
+  
   function renderLineSelection(lineGeo){
     if(bufferLayer){
       map.removeLayer(bufferLayer);
