@@ -620,7 +620,7 @@ async function loadGeoJsonGeometry(geojson){
 
   function updateUI(){
     tileCount.innerText = selectedHexes.size;
-    quoteAmount.innerText = Math.round(calculatePrice(selectedHexes.size));
+    quoteAmount.innerText = calculatePrice(selectedHexes.size).toFixed(2);
     updateModeUI();
   }
 
@@ -1189,7 +1189,7 @@ updateUI();
     const quoteRef = currentQuote ? currentQuote.quoteRef : generateQuoteRef();
 
     const count = selectedHexes.size;
-    const total = Math.round(calculatePrice(count));
+    const total = Number(calculatePrice(count).toFixed(2));
 
     return {
       quoteRef:quoteRef,
