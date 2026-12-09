@@ -897,26 +897,20 @@ console.log(
  "BNG Tiles",
  bngTiles.length
 );
-    const candidates = getCandidateHexes(geo);
-    const intersectingHexes = [];
+    bngTiles.forEach(tile => {
 
-    candidates.forEach(hex => {
-      const hexPoly = hexToTurfPolygon(hex);
+ selectedHexes.add(
+  "LS" +
+  String(tile.number)
+   .padStart(4, "0")
+ );
 
-      if(turf.booleanIntersects(hexPoly, geo)){
-        intersectingHexes.push(hex);
-      }
-    });
+ drawBNGTile(tile);
 
-    intersectingHexes.sort();
+});
 
-    intersectingHexes.forEach((hex, index) => {
-      selectedHexes.add(hex);
-      drawHex(hex, index + 1);
-    });
-
-    updateUI();
-  }
+updateUI();
+     }
   
   function renderLineSelection(lineGeo){
     if(bufferLayer){
